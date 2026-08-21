@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Coffee Shop — Inventory</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root{--bg:#0f0518;--card:#1b1224;--accent:#d946ef;--muted:#c7c7d0;--glass:rgba(255,255,255,0.03)}
+        *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,Segoe UI,Roboto,-apple-system,"Helvetica Neue",Arial}
+        body{background:var(--bg);color:#fff;padding:30px}
+        .container{max-width:1100px;margin:0 auto}
+        h1{font-size:1.6rem;margin-bottom:12px}
+        p.lead{color:var(--muted);margin-bottom:18px}
+        .card{background:var(--card);border:1px solid rgba(255,255,255,0.04);padding:18px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.6)}
+        .toolbar{display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+        .search{flex:1;min-width:200px}
+        input[type=text]{width:100%;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:#fff}
+        .btn{background:linear-gradient(135deg,var(--accent),#8b5cf6);padding:10px 14px;border-radius:10px;border:none;color:#fff;cursor:pointer}
+        table{width:100%;border-collapse:collapse;margin-top:8px}
+        th,td{padding:12px 10px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.03);font-size:0.95rem}
+        th{color:var(--muted);font-weight:600}
+        tr:hover td{background:rgba(255,255,255,0.02)}
+        .small{font-size:0.85rem;color:var(--muted)}
+        .actions{display:flex;gap:8px}
+        .pill{padding:6px 10px;border-radius:999px;background:var(--glass);color:var(--muted);font-weight:600}
+        @media (max-width:720px){.toolbar{flex-direction:column;align-items:stretch}}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Coffee Shop Inventory</h1>
+        <p class="lead">Manage stock for beans, milk, syrups and more. Search, filter and export CSV.</p>
+
+        <div class="card">
+            <div class="toolbar">
+                <div class="search">
+                    <input id="q" type="text" placeholder="Search by name or category...">
+                </div>
+                <div style="display:flex;gap:8px">
+                    <button id="exportCsv" class="btn"><i class="fa-solid fa-file-csv"></i>&nbsp; Export CSV</button>
+                    <button id="refreshBtn" class="btn btn-outline" style="background:transparent;border:1px solid rgba(255,255,255,0.06);">Refresh</button>
+                </div>
+            </div>
+
+            <div style="overflow:auto">
+                <table id="inventoryTable" aria-live="polite">
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Item</th>
+                            <th>Category</th>
+                            <th>Qty</th>
+                            <th>Unit</th>
+                            <th>Unit Price</th>
+                            <th class="small">Last Updated</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- sample rows inserted by JS for demo -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <p class="small" style="margin-top:10px;color:var(--muted)">This page is a static demo. For a backend-powered inventory, see the Flask scaffold in <span class="pill">backend/</span>.</p>
+    </div>
+
+    <script>
+        const sample = [
+            {sku:'CF-001', name:'Arabica Beans (1kg)', category:'Beans', qty:12, unit:'kg', unit_price:14.50, updated:'2026-08-18'},
+            {sku:'CF-002', name:'Robusta Beans (1kg)', category:'Beans', qty:8, unit:'kg', unit_price:11.00, updated:'2026-08-17'},
+            {sku:'CF-010', name:'Whole Milk (L)', category:'Dairy', qty:32, unit:'L', unit_price:0.60, updated:'2026-08-19'},
+            {sku:'CF-018', name:'Almond Milk (L)', category:'Dairy', qty:10, unit:'L', unit_price:1.10, updated:'2026-08-12'},
+            {sku:'CF-021', name:'Vanilla Syrup (500ml)', category:'Syrups', qty:5, unit:'bottle', unit_price:3.25, updated:'2026-08-01'},
+            {sku:'CF-030', name:'Paper Cups (8oz)', category:'Supplies', qty:500, unit:'pcs', unit_price:0.02, updated:'2026-07-30'},
+            {sku:'CF-041', name:'Chocolate Sauce (1L)', category:'Syrups', qty:3, unit:'L', unit_price:4.20, updated:'2026-08-10'}
+        ];
+
+        const tbody = document.querySelector('#inventoryTable tbody');
+        function renderRows(rows){
+            tbody.innerHTML = '';
+            rows.forEach(r => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${r.sku}</td>
+                    <td>${r.name}</td>
+                    <td>${r.category}</td>
+                    <td>${r.qty}</td>
+                    <td>${r.unit}</td>
+                    <td>$${r.unit_price.toFixed(2)}</td>
+                    <td class="small">${r.updated}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function filter(q){
+            q = (q||'').toLowerCase().trim();
+            if(!q) return sample;
+            return sample.filter(r => r.name.toLowerCase().includes(q) || r.category.toLowerCase().includes(q) || r.sku.toLowerCase().includes(q));
+        }
+
+        document.getElementById('q').addEventListener('input', e => renderRows(filter(e.target.value)));
+        document.getElementById('exportCsv').addEventListener('click', () => {
+            const rows = filter(document.getElementById('q').value);
+            const headers = ['SKU','Item','Category','Qty','Unit','Unit Price','Last Updated'];
+            const csv = [headers.join(',')].concat(rows.map(r => [r.sku, `"${r.name.replace(/"/g,'""')}"`, r.category, r.qty, r.unit, r.unit_price, r.updated].join(','))).join('\n');
+            const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'coffee_inventory.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        });
+
+        document.getElementById('refreshBtn').addEventListener('click', () => renderRows(filter(document.getElementById('q').value)));
+
+        // initial render
+        renderRows(sample);
+    </script>
+</body>
+</html>

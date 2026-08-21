@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculator — Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f0518;--card:#1b1224;--accent:#d946ef;--muted:#c7c7d0}
+*{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial;margin:0}
+body{min-height:100vh;background:var(--bg);color:#fff;display:flex;align-items:center;justify-content:center;padding:28px}
+.calculator{width:320px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.04);border-radius:14px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,0.6)}
+.display{height:64px;background:rgba(0,0,0,0.35);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;margin-bottom:12px}
+.display .expr{font-size:0.85rem;color:var(--muted);opacity:0.9}
+.display .out{font-size:1.6rem;font-weight:600}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.button{padding:14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.04);color:#fff;text-align:center;font-weight:600;cursor:pointer;user-select:none}
+.button.fn{background:rgba(255,255,255,0.02)}
+.button.op{background:linear-gradient(135deg,var(--accent),#8b5cf6);box-shadow:0 6px 20px rgba(217,70,239,0.12)}
+.button.zero{grid-column:span 2}
+.footer{margin-top:12px;text-align:center;color:var(--muted);font-size:0.85rem}
+@media (max-width:360px){.calculator{width:100%}}
+</style>
+</head>
+<body>
+<div class="calculator" role="application" aria-label="Calculator">
+  <div class="display" aria-live="polite">
+    <div class="expr" id="expr"></div>
+    <div class="out" id="out">0</div>
+  </div>
+  <div class="keys">
+    <div class="button fn" data-action="clear">C</div>
+    <div class="button fn" data-action="back">⌫</div>
+    <div class="button fn" data-action="percent">%</div>
+    <div class="button op" data-action="/">÷</div>
+
+    <div class="button" data-key="7">7</div>
+    <div class="button" data-key="8">8</div>
+    <div class="button" data-key="9">9</div>
+    <div class="button op" data-action="*">×</div>
+
+    <div class="button" data-key="4">4</div>
+    <div class="button" data-key="5">5</div>
+    <div class="button" data-key="6">6</div>
+    <div class="button op" data-action="-">−</div>
+
+    <div class="button" data-key="1">1</div>
+    <div class="button" data-key="2">2</div>
+    <div class="button" data-key="3">3</div>
+    <div class="button op" data-action="+">+</div>
+
+    <div class="button zero" data-key="0">0</div>
+    <div class="button" data-key=".">.</div>
+    <div class="button op" data-action="=">=</div>
+  </div>
+  <div class="footer">Built with HTML • CSS • JavaScript</div>
+</div>
+<script>
+(() => {
+  const exprEl = document.getElementById('expr');
+  const outEl = document.getElementById('out');
+  let expr = '';
+  let lastResult = null;
+
+  function safeEval(s){
+    try {
+      // disallow letters
+      if(/[a-zA-Z]/.test(s)) return 'Error';
+      // replace unicode operators
+      s = s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+      const val = Function('return ('+s+')')();
+      if(typeof val === 'number' && !isFinite(val)) return 'Error';
+      return val;
+    } catch(e){ return 'Error'; }
+  }
+
+  function render(){
+    exprEl.textContent = expr;
+    if(expr === '') outEl.textContent = '0';
+    else {
+      const v = safeEval(expr);
+      outEl.textContent = v === 'Error' ? 'Error' : String(v);
+    }
+  }
+
+  document.querySelectorAll('.button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-key');
+      const action = btn.getAttribute('data-action');
+      if(key) { expr += key; }
+      else if(action){
+        if(action === 'clear'){ expr = ''; }
+        else if(action === 'back'){ expr = expr.slice(0,-1); }
+        else if(action === '%'){ expr = expr + '/100'; }
+        else if(action === '='){ const res = safeEval(expr); expr = String(res === 'Error' ? '' : res); }
+        else { expr += action; }
+      }
+      render();
+    });
+  });
+
+  // keyboard support
+  window.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter') { e.preventDefault(); document.querySelector('[data-action="="]').click(); return; }
+    if(e.key === 'Backspace') { document.querySelector('[data-action="back"]').click(); return; }
+    if(e.key === 'Escape') { document.querySelector('[data-action="clear"]').click(); return; }
+    if(/^[0-9.+\-*/%]$/.test(e.key)) {
+      // map % to percent, others append
+      if(e.key === '%') document.querySelector('[data-action="percent"]').click();
+      else document.querySelector(`[data-key="${e.key}"]`)?.click() || document.querySelector(`[data-action="${e.key}"]`)?.click();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
